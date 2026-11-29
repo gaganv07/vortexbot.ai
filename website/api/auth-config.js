@@ -21,6 +21,8 @@ const {
 function reply(res, status, body) {
   res.setHeader('Cache-Control', 'no-store, max-age=0');
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
   if (typeof res.status === 'function' && typeof res.json === 'function') {
     return res.status(status).json(body);
   }
