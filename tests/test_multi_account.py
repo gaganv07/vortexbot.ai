@@ -109,7 +109,11 @@ def test_registry_load_from_dict_list():
     assert reg.get_enabled()[0].account_id == "acc_a"
 
 
-def test_registry_backward_compatibility_load_from_env():
+def test_registry_backward_compatibility_load_from_env(monkeypatch):
+    from app.config import settings
+    monkeypatch.setattr(settings.mt5, "login", 25687070)
+    monkeypatch.setattr(settings.mt5, "password", "test_env_pwd")
+    monkeypatch.setattr(settings.mt5, "server", "DemoBroker-Server")
     reg = AccountRegistry()
     default_cfg = reg.load_default_from_env()
     assert default_cfg is not None
