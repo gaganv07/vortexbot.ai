@@ -1,4 +1,4 @@
-# XAUUSD Pro Scalper — Institutional Multi-Asset Trading System
+#Pro Scalper — Institutional Multi-Asset Trading System
 
 A production-grade, automated MetaTrader 5 trading bot built for **XAUUSD (Gold)** and major FX/Crypto pairs. Features a multi-phase signal engine, AI/ML quality scoring, live risk management, a real-time web dashboard, and a full strategy certification suite.
 
