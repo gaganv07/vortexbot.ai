@@ -75,8 +75,15 @@ def validate_broker_spec(spec: Dict[str, Any]) -> BrokerSpecCheckResult:
         if not np.isfinite(fval) or fval <= 0:
             reasons.append(f"Invalid non-positive broker spec '{field_name}={fval}'")
     digits = spec.get("digits")
-    if digits is None or int(digits) < 0 or int(digits) > 8:
+    if isinstance(digits, bool) or digits is None:
         reasons.append(f"Invalid digits={digits}")
+    else:
+        try:
+            f_dig = float(digits)
+            if (not np.isfinite(f_dig)) or f_dig != int(f_dig) or int(f_dig) < 0 or int(f_dig) > 8:
+                reasons.append(f"Invalid digits={digits}")
+        except (TypeError, ValueError):
+            reasons.append(f"Invalid digits={digits}")
     return BrokerSpecCheckResult(passed=len(reasons) == 0, symbol=sym, reasons=reasons)
 
 
@@ -171,6 +178,10 @@ class MarketDataQualityChecker:
         outliers = int((pct_jumps > self.jump_pct_threshold).sum())
 
         ref_now = now_utc or datetime.now(timezone.utc)
+        if ref_now.tzinfo is None:
+            ref_now = ref_now.replace(tzinfo=timezone.utc)
+        else:
+            ref_now = ref_now.astimezone(timezone.utc)
         valid_ts = ts.dropna()
         freshness_age = float((ref_now - valid_ts.max().to_pydatetime()).total_seconds()) if not valid_ts.empty else None
         is_fresh = freshness_age is not None and freshness_age <= self.max_freshness_s
@@ -218,12 +229,25 @@ class MarketDataQualityChecker:
                 reasons=["Empty Tick DataFrame"],
             )
 
+        required_tick = {"ts_utc", "bid", "ask"}
+        if not required_tick.issubset(set(df.columns)):
+            missing = sorted(required_tick - set(df.columns))
+            return DataQualityResult(
+                passed=False, symbol=symbol, timeframe="TICK", total_rows=len(df),
+                duplicate_count=0, non_monotonic_count=0, missing_gap_count=0,
+                invalid_price_count=len(df), invalid_spread_count=0, outlier_count=0,
+                spread_known_ratio=0.0, freshness_age_s=None, is_fresh=False,
+                reasons=[f"Missing required tick columns: {missing}"], digest_sha256="",
+            )
+
         ts = pd.to_datetime(df["ts_utc"], utc=True, errors="coerce")
         invalid_ts = int(ts.isna().sum())
+        if invalid_ts > 0:
+            reasons.append(f"{invalid_ts} invalid/unparseable tick timestamps")
         non_mono = int((ts.dropna().diff().dt.total_seconds().iloc[1:] < 0).sum()) if len(df) > 1 else 0
 
-        bid = df["bid"].astype(float)
-        ask = df["ask"].astype(float)
+        bid = pd.to_numeric(df["bid"], errors="coerce").astype(float)
+        ask = pd.to_numeric(df["ask"], errors="coerce").astype(float)
         bad_prices = int((~np.isfinite(bid) | ~np.isfinite(ask) | (bid <= 0) | (ask <= 0)).sum())
         bad_spreads = int((ask < bid).sum())
         if bad_prices > 0:
@@ -234,6 +258,10 @@ class MarketDataQualityChecker:
             reasons.append(f"{non_mono} decreasing tick timestamps")
 
         ref_now = now_utc or datetime.now(timezone.utc)
+        if ref_now.tzinfo is None:
+            ref_now = ref_now.replace(tzinfo=timezone.utc)
+        else:
+            ref_now = ref_now.astimezone(timezone.utc)
         freshness_age = float((ref_now - ts.dropna().max().to_pydatetime()).total_seconds()) if not ts.dropna().empty else None
         passed = invalid_ts == 0 and non_mono == 0 and bad_prices == 0 and bad_spreads == 0
 
