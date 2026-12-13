@@ -80,15 +80,20 @@ class SessionFilter:
 
     # ── Synchronous evaluation ────────────────────────────────────
 
-    def evaluate(self) -> SessionState:
-        now  = datetime.now(timezone.utc)
-        hour = now.hour + now.minute / 60.0
+    def evaluate(self, now: Optional[datetime] = None) -> SessionState:
+        if now is None:
+            now_dt = datetime.now(timezone.utc)
+        elif now.tzinfo is None:
+            now_dt = now.replace(tzinfo=timezone.utc)
+        else:
+            now_dt = now.astimezone(timezone.utc)
+        hour = now_dt.hour + now_dt.minute / 60.0
 
         cfg = self._cfg_s
         s   = self._state
 
         # Session flags
-        s.is_weekend = now.weekday() >= 5
+        s.is_weekend = now_dt.weekday() >= 5
         s.is_london  = cfg.london_start <= hour < cfg.london_end
         s.is_ny      = cfg.ny_start <= hour < cfg.ny_end
         s.is_overlap = cfg.overlap_start <= hour < cfg.overlap_end
@@ -106,7 +111,7 @@ class SessionFilter:
             s.session_quality = 0.0
 
         # News blackout
-        self._check_blackout(now)
+        self._check_blackout(now_dt)
 
         # Apply news sentiment
         s.news_sentiment = self._news_sentiment

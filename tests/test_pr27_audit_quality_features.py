@@ -13,6 +13,7 @@ import pytest
 from vortex2.data.quality import MarketDataQualityChecker, validate_broker_spec
 from vortex2.features.extractor import CanonicalFeatureExtractor
 from vortex2.features.schema import CANONICAL_FEATURE_NAMES, feature_schema_sha256
+from app.session import SessionFilter
 
 
 def test_validate_broker_spec_handles_invalid_digits_and_values_safely():
@@ -130,3 +131,17 @@ def test_extractor_schema_parity_hash_determinism_and_point_in_time():
     assert pit["ts_open_utc"] == (t0 + timedelta(minutes=15 * 137)).isoformat()
     assert pit["available_at_utc"] == (t0 + timedelta(minutes=15 * 138)).isoformat()
     assert set(pit["features"].keys()) == set(CANONICAL_FEATURE_NAMES)
+
+
+def test_session_filter_evaluate_deterministic_historical_timestamps():
+    sf = SessionFilter()
+    # London/NY overlap (14:00 UTC on a Monday) vs weekend (Saturday)
+    london_ny = datetime(2026, 1, 5, 14, 0, tzinfo=timezone.utc)
+    weekend_naive = datetime(2026, 1, 3, 14, 0)
+    s_active = sf.evaluate(now=london_ny)
+    assert s_active.is_weekend is False
+    assert s_active.session_quality > 0.0
+
+    s_wknd = sf.evaluate(now=weekend_naive)
+    assert s_wknd.is_weekend is True
+    assert s_wknd.session_quality == 0.0
