@@ -15,6 +15,8 @@ ENV/
 *.env
 .env.*
 !.env.example
+!.env.local.example
+!.env.cloud.example
 accounts.json
 *.accounts.json
 !accounts.example.json
@@ -34,12 +36,20 @@ pytest_temp/
 htmlcov/
 *.coveragerc
 
-# ── Database ─────────────────────────────────────────────────
+# ── Database & Data Lake ─────────────────────────────────────
 database/*.db
 database/*.db-journal
 database/*.db-shm
 database/*.db-wal
 database/backups/
+database/backfill_checkpoints.json
+database/.local_model_signing.key
+database/shadow_*.json
+models/registry/
+data/lake/
+mlartifacts/
+.env.local
+.env.cloud
 
 # ── Logs ─────────────────────────────────────────────────────
 logs/

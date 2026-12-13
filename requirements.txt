@@ -3,13 +3,22 @@
 # Python 3.11+
 # ================================================================
 
-# ── MT5 (Windows only — install separately on VPS) ───────────────
-# pip install MetaTrader5
-# MetaTrader5>=5.0.4424
+# ── MT5 (Windows only) ───────────────────────────────────────────
+MetaTrader5>=5.0.4424; sys_platform == "win32"
 
-# ── Core async / web ─────────────────────────────────────────────
+# ── Data / ML / Calibration ──────────────────────────────────────
+numpy>=1.26.0
+pandas>=2.2.0
+pyarrow>=15.0.0
+scipy>=1.12.0
+scikit-learn>=1.5.0
+joblib>=1.4.0
+matplotlib>=3.8.0
+
+# ── Core async / web / validation ────────────────────────────────
 aiohttp>=3.9.5
 fastapi>=0.111.0
+pydantic>=2.7.0
 uvicorn[standard]>=0.29.0
 
 # ── Config ───────────────────────────────────────────────────────
